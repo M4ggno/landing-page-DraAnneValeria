@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, effect, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { applySeo } from './core/seo';
+import { ConsentService } from './core/consent.service';
+import { FacebookPixelService } from './core/facebook-pixel.service';
 import { Loader } from './components/loader/loader';
+import { ConsentBanner } from './components/consent-banner/consent-banner';
 import { ThreeBackground } from './components/three-background/three-background';
 import { Navbar } from './components/navbar/navbar';
 import { Hero } from './components/hero/hero';
@@ -26,13 +29,24 @@ import { Footer } from './components/footer/footer';
     Faq,
     Cta,
     Footer,
+    ConsentBanner,
   ],
   selector: 'app-root',
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
+  private readonly consent = inject(ConsentService);
+  private readonly pixel = inject(FacebookPixelService);
+
   constructor() {
     applySeo(inject(Meta), inject(Title), inject(DOCUMENT));
+
+    // O pixel só entra no documento depois do aceite. Se o consentimento for revogado,
+    // os eventos param e os cookies do pixel são apagados.
+    effect(() => {
+      if (this.consent.granted()) this.pixel.init();
+      else this.pixel.disable();
+    });
   }
 }

@@ -1,0 +1,45 @@
+@if (!consent.decided()) {
+  <section
+    role="region"
+    aria-labelledby="consent-title"
+    aria-describedby="consent-desc"
+    class="consent-banner fixed inset-x-0 bottom-0 z-[60] border-t border-gold/25 bg-dark/95 backdrop-blur-md"
+  >
+    <div
+      class="mx-auto flex max-w-4xl flex-col gap-4 px-[4vw] py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
+    >
+      <div class="max-w-xl">
+        <p id="consent-title" class="font-serif text-[1.05rem] leading-snug text-off-white">
+          Cookies e anúncios
+        </p>
+        <p id="consent-desc" class="mt-1 font-sans text-[0.8rem] leading-[1.6] text-stone">
+          Com o seu aceite, o pixel da Meta grava cookies no navegador e envia a página visitada e
+          dados do dispositivo para medir os anúncios da clínica. O site funciona igual sem isso.
+          <a
+            href="/privacidade.html"
+            class="text-gold underline decoration-gold/40 underline-offset-2 transition hover:text-gold-light"
+          >
+            Política de privacidade
+          </a>
+        </p>
+      </div>
+
+      <div class="flex shrink-0 flex-col gap-2 sm:flex-row">
+        <button
+          type="button"
+          (click)="consent.decline()"
+          class="min-h-12 rounded-full border border-gold/40 px-5 font-sans text-[0.82rem] text-off-white transition hover:border-gold/70 hover:bg-white/5"
+        >
+          Recusar
+        </button>
+        <button
+          type="button"
+          (click)="consent.accept()"
+          class="min-h-12 rounded-full bg-gold px-5 font-sans text-[0.82rem] font-medium text-dark transition hover:bg-gold-light"
+        >
+          Aceitar
+        </button>
+      </div>
+    </div>
+  </section>
+}
