@@ -36,7 +36,7 @@ import { Footer } from './components/footer/footer';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  private readonly consent = inject(ConsentService);
+  protected readonly consent = inject(ConsentService);
   private readonly pixel = inject(FacebookPixelService);
 
   constructor() {

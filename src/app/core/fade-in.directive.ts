@@ -19,8 +19,10 @@ export class FadeInDirective implements OnInit, OnDestroy {
     this.observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          // toca a animação sempre que o elemento entra/sai da viewport
-          entry.target.classList.toggle('visible', entry.isIntersecting);
+          if (!entry.isIntersecting) continue;
+          // Anima só na primeira entrada; depois o conteúdo permanece visível.
+          entry.target.classList.add('visible');
+          this.observer?.unobserve(entry.target);
         }
       },
       { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },

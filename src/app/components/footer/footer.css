@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  background: var(--color-dark);
+  transition: padding-bottom 0.3s var(--ease-out);
+}
+
+/* Enquanto o banner de cookies está fixo no rodapé, reserva espaço para os
+   links legais continuarem alcançáveis acima dele. */
+:host(.banner-open) {
+  padding-bottom: 22rem;
+}
+
+@media (min-width: 640px) {
+  :host(.banner-open) {
+    padding-bottom: 9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    transition: none;
+  }
+}

@@ -1,17 +1,20 @@
 import { Injectable, inject } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
 import { FacebookPixelService } from './facebook-pixel.service';
+
+const DEFAULT_MESSAGE = 'Olá! Gostaria de agendar uma consulta com a Dra. Anne Valéria.';
+const WHATSAPP_NUMBER = '5583982349308';
 
 @Injectable({ providedIn: 'root' })
 export class WhatsappService {
-  private readonly document = inject(DOCUMENT);
   private readonly pixel = inject(FacebookPixelService);
-  private readonly number = '5583982349308';
 
-  open(message = 'Olá! Gostaria de agendar uma consulta com a Dra. Anne Valéria.'): void {
-    // Evento de conversão da Meta: sem consentimento o serviço não faz nada.
+  /** Link do WhatsApp com a mensagem pré-preenchida. */
+  url(message = DEFAULT_MESSAGE): string {
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  }
+
+  /** Evento de conversão da Meta: sem consentimento o serviço não faz nada. */
+  track(): void {
     this.pixel.track('Contact');
-    const url = `https://wa.me/${this.number}?text=${encodeURIComponent(message)}`;
-    this.document.defaultView?.open(url, '_blank', 'noopener');
   }
 }

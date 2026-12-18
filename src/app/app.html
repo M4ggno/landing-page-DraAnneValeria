@@ -2,8 +2,14 @@
 <app-three-background />
 
 <div class="relative z-[1]">
+  <a
+    href="#conteudo"
+    class="sr-only focus:not-sr-only focus:fixed! focus:left-4 focus:top-4 focus:z-[100] focus:inline-flex focus:min-h-12 focus:items-center focus:rounded-full focus:bg-gold focus:px-5 focus:font-sans focus:text-sm focus:font-medium focus:text-dark focus:shadow-gold"
+  >
+    Pular para o conteúdo
+  </a>
   <app-navbar />
-  <main>
+  <main id="conteudo" tabindex="-1" class="outline-none">
     <app-hero />
     <!-- Seções abaixo da dobra viram chunks separados, renderizados assim que o navegador fica ocioso -->
     @defer (on idle) {
@@ -18,7 +24,7 @@
     }
   </main>
   @defer (on idle) {
-    <app-footer />
+    <app-footer [class.banner-open]="!consent.decided()" />
   }
 </div>
 

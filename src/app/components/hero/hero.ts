@@ -9,9 +9,5 @@ import { WhatsappService } from '../../core/whatsapp.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Hero {
-  private readonly whatsapp = inject(WhatsappService);
-
-  agendar(): void {
-    this.whatsapp.open();
-  }
+  protected readonly whatsapp = inject(WhatsappService);
 }

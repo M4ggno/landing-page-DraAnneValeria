@@ -102,7 +102,7 @@
 .svc-card__modality {
   margin-left: auto;
   font-family: var(--font-sans);
-  font-size: 0.6rem;
+  font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -150,6 +150,14 @@
 .svc-card__cta:hover {
   border-color: var(--color-gold);
   background: rgb(201 147 58 / 0.12);
+  color: var(--color-gold-light);
+}
+
+.svc-card__cta:focus-visible {
+  outline: 2px solid var(--color-gold-light);
+  outline-offset: 3px;
+  border-color: var(--color-gold-light);
+  background: rgb(201 147 58 / 0.16);
   color: var(--color-gold-light);
 }
 
@@ -246,6 +254,23 @@
 @media (min-width: 1024px) {
   .svc-rail {
     display: block;
+  }
+}
+
+/* Telas baixas ou zoom alto: sem sticky, todos os cards ficam no fluxo normal
+   e o CTA de cada um permanece visível por inteiro. */
+@media (max-height: 700px) {
+  .svc-card {
+    position: relative;
+    top: auto;
+    transform: none;
+    filter: none;
+    transition: none;
+    will-change: auto;
+  }
+
+  .svc-rail {
+    display: none;
   }
 }
 

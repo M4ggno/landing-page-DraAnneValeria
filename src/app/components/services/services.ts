@@ -29,7 +29,7 @@ interface Service {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Services implements AfterViewInit, OnDestroy {
-  private readonly whatsapp = inject(WhatsappService);
+  protected readonly whatsapp = inject(WhatsappService);
   private readonly zone = inject(NgZone);
 
   @ViewChildren('card', { read: ElementRef }) private cardRefs?: QueryList<ElementRef<HTMLElement>>;
@@ -55,7 +55,7 @@ export class Services implements AfterViewInit, OnDestroy {
         'Avaliação especializada da saúde respiratória — investigação dos sintomas, histórico clínico e conduta individualizada.',
       modality: 'Presencial & On-line',
       message: 'Olá! Gostaria de agendar uma Consulta em Pneumologia com a Dra. Anne Valéria.',
-      ariaLabel: 'Agendar consulta em Pneumologia',
+      ariaLabel: 'Agendar no WhatsApp: consulta em Pneumologia',
       icon: [
         'M12 3v7',
         'M12 6.5c-1.4-1.6-3.3-2.2-4.8-1.4C5.7 5.9 5 7.7 5 10v4.4C5 16.4 6.6 18 8.6 18c1.8 0 3.4-1.2 3.4-2.9',
@@ -68,7 +68,7 @@ export class Services implements AfterViewInit, OnDestroy {
         'Investigação clínica de sintomas alérgicos recorrentes e condições relacionadas à resposta imunológica.',
       modality: 'Presencial & On-line',
       message: 'Olá! Gostaria de agendar uma Avaliação de Alergias com a Dra. Anne Valéria.',
-      ariaLabel: 'Agendar avaliação de alergias',
+      ariaLabel: 'Agendar no WhatsApp: avaliação de alergias',
       icon: [
         'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',
         'm9 12 2 2 4-4',
@@ -80,7 +80,7 @@ export class Services implements AfterViewInit, OnDestroy {
         'Exame para avaliar a função pulmonar e auxiliar na investigação e acompanhamento de doenças respiratórias.',
       modality: 'Presencial',
       message: 'Olá! Gostaria de agendar uma Espirometria com a Dra. Anne Valéria.',
-      ariaLabel: 'Agendar espirometria',
+      ariaLabel: 'Agendar no WhatsApp: espirometria',
       icon: [
         'M12.8 19.6A2 2 0 1 0 14 16H2',
         'M17.5 8a2.5 2.5 0 1 1 2 4H2',
@@ -93,7 +93,7 @@ export class Services implements AfterViewInit, OnDestroy {
         'Tratamento individualizado para condições alérgicas específicas, conforme avaliação e protocolo da médica.',
       modality: 'Presencial',
       message: 'Olá! Gostaria de saber mais sobre Imunoterapia com a Dra. Anne Valéria.',
-      ariaLabel: 'Saber mais sobre imunoterapia',
+      ariaLabel: 'Agendar no WhatsApp: saber mais sobre imunoterapia',
       icon: ['m18 2 4 4', 'm17 7 3-3', 'M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5z', 'm9 11 4 4', 'm5 19-3 3', 'm14 4 6 6'],
     },
     {
@@ -102,7 +102,7 @@ export class Services implements AfterViewInit, OnDestroy {
         'Controle e monitoramento contínuo de asma, bronquite, DPOC e outras condições que exijam acompanhamento periódico.',
       modality: 'Presencial',
       message: 'Olá! Gostaria de agendar um Acompanhamento de Doença Respiratória Crônica.',
-      ariaLabel: 'Agendar acompanhamento respiratório',
+      ariaLabel: 'Agendar no WhatsApp: acompanhamento respiratório',
       icon: ['M22 12h-4l-3 9L9 3l-3 9H2'],
     },
     {
@@ -111,7 +111,7 @@ export class Services implements AfterViewInit, OnDestroy {
         'Avaliação clínica pré-operatória das condições gerais do paciente e dos possíveis riscos relacionados à cirurgia.',
       modality: 'Presencial',
       message: 'Olá! Gostaria de agendar uma Avaliação de Risco Cirúrgico com a Dra. Anne Valéria.',
-      ariaLabel: 'Agendar avaliação de risco cirúrgico',
+      ariaLabel: 'Agendar no WhatsApp: avaliação de risco cirúrgico',
       icon: [
         'M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z',
         'M8 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2',
@@ -124,7 +124,7 @@ export class Services implements AfterViewInit, OnDestroy {
         'Exame para avaliar a qualidade do sono e investigar alterações respiratórias ou distúrbios do sono.',
       modality: 'Presencial',
       message: 'Olá! Gostaria de agendar uma Polissonografia com a Dra. Anne Valéria.',
-      ariaLabel: 'Agendar polissonografia',
+      ariaLabel: 'Agendar no WhatsApp: polissonografia',
       icon: ['M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'],
     },
   ];
@@ -160,8 +160,37 @@ export class Services implements AfterViewInit, OnDestroy {
     return String(index + 1).padStart(2, '0');
   }
 
-  protected agendar(service: Service): void {
-    this.whatsapp.open(service.message);
+  /**
+   * Foco por teclado em um card que já passou do ponto de empilhamento: volta a
+   * janela ao offset natural do card na pilha para o CTA não ficar encoberto
+   * pelos cards seguintes (WCAG 2.2 SC 2.4.11 - Focus Not Obscured).
+   */
+  protected onCtaFocus(event: FocusEvent, index: number): void {
+    const target = event.target as HTMLElement | null;
+    if (!target || typeof window === 'undefined') return;
+    try {
+      if (!target.matches(':focus-visible')) return;
+    } catch {
+      // Ambiente sem suporte ao seletor: segue com a correção preventiva.
+    }
+    const el = this.cardRefs?.get(index)?.nativeElement;
+    const stack = el?.parentElement;
+    if (!el || !stack) return;
+
+    const stickyTop = this.tops[index] ?? 0;
+    if (stickyTop <= 0) return;
+
+    const gap = parseFloat(getComputedStyle(stack).rowGap) || 0;
+    let naturalTop = stack.getBoundingClientRect().top + window.scrollY;
+    for (let i = 0; i < index; i++) {
+      const prev = this.cardRefs?.get(i)?.nativeElement;
+      naturalTop += (prev?.offsetHeight ?? 0) + gap;
+    }
+    const targetScroll = Math.max(0, naturalTop - stickyTop);
+    if (window.scrollY > targetScroll + 1) {
+      // `instant` ignora o scroll-behavior: smooth global para o foco nunca ficar encoberto.
+      window.scrollTo({ top: targetScroll, behavior: 'instant' });
+    }
   }
 
   /** Lê o `top` já resolvido de cada card (inclui o `min()` com `dvh`) em vez

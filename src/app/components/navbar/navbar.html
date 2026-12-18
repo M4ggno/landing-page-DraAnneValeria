@@ -6,8 +6,8 @@
   [class.border-gold/20]="scrolled()"
   aria-label="Navegação principal"
 >
-  <a href="#inicio" aria-label="Ir para início">
-    <img src="icons/DraAnaValeria.svg" alt="Dra. Anne Valéria" class="h-11 opacity-90" />
+  <a href="#inicio" aria-label="Ir para início" class="inline-flex min-h-12 items-center">
+    <img src="icons/DraAnaValeria.svg" alt="Dra. Anne Valéria" class="h-11 w-auto opacity-90" width="89" height="44" />
   </a>
 
   <!-- Desktop links -->
@@ -16,28 +16,32 @@
       <li>
         <a
           [href]="link.href"
-          class="font-sans text-[0.8rem] font-medium tracking-[0.12em] uppercase text-beige/70 transition hover:opacity-100 hover:text-gold-light"
+          class="inline-flex min-h-12 items-center font-sans text-[0.8rem] font-medium tracking-[0.12em] uppercase text-beige/70 transition hover:opacity-100 hover:text-gold-light"
           >{{ link.label }}</a
         >
       </li>
     }
     <li>
-      <button
-        type="button"
-        (click)="agendar()"
-        class="bg-gradient-to-br from-rust to-gold text-dark font-semibold text-[0.78rem] tracking-[0.08em] uppercase px-6 py-2.5 rounded-full transition hover:brightness-110 hover:scale-[1.03]"
+      <a
+        [href]="whatsapp.url()"
+        target="_blank"
+        rel="noopener noreferrer"
+        (click)="whatsapp.track()"
+        class="inline-flex min-h-12 items-center justify-center bg-gradient-to-br from-rust to-gold text-dark font-semibold text-[0.78rem] tracking-[0.08em] uppercase px-6 rounded-full transition hover:brightness-110 hover:scale-[1.03]"
       >
         Agendar atendimento
-      </button>
+      </a>
     </li>
   </ul>
 
   <!-- Mobile: apenas o botão de agendar -->
-  <button
-    type="button"
-    (click)="agendar()"
-    class="md:hidden bg-gradient-to-br from-rust to-gold text-dark font-semibold text-[0.72rem] tracking-[0.08em] uppercase min-h-[44px] px-5 rounded-full transition active:scale-[0.97]"
+  <a
+    [href]="whatsapp.url()"
+    target="_blank"
+    rel="noopener noreferrer"
+    (click)="whatsapp.track()"
+    class="md:hidden inline-flex min-h-12 items-center justify-center bg-gradient-to-br from-rust to-gold text-dark font-semibold text-[0.72rem] tracking-[0.08em] uppercase px-5 rounded-full transition active:scale-[0.97]"
   >
     Agendar atendimento
-  </button>
+  </a>
 </nav>

@@ -36,6 +36,7 @@
 
         <div
           [id]="'loc-panel-' + i"
+          role="region"
           [attr.aria-labelledby]="'loc-trigger-' + i"
           class="loc-panel"
           [class.is-open]="openIndex() === i"
@@ -67,7 +68,7 @@
                       target="_blank"
                       rel="noopener noreferrer"
                       [attr.aria-label]="'Abrir ' + loc.clinic + ' no ' + mapsAppName"
-                      class="group/map absolute inset-0 flex items-end justify-center p-3"
+                      class="group/map absolute inset-0 flex items-end justify-center p-3 focus-visible:outline-offset-[-4px]"
                     >
                       <span class="font-sans text-[0.72rem] text-off-white bg-dark/80 backdrop-blur-sm border border-gold/25 rounded-full px-3.5 py-1.5 transition group-hover/map:border-gold/60">
                         Toque para abrir no {{ mapsAppName }}
