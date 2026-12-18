@@ -19,8 +19,9 @@ describe('WhatsappService', () => {
 
   it('monta o link com a mensagem padrão codificada', () => {
     const message = `Olá! Gostaria de agendar uma consulta com a ${DOCTOR.shortName}.`;
+    expect(WHATSAPP_NUMBER).toBe('5583982349308');
     expect(service.url()).toBe(
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`,
+      `https://wa.me/5583982349308?text=${encodeURIComponent(message)}`,
     );
     expect(service.url()).not.toContain(' ');
   });

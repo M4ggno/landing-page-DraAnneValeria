@@ -62,7 +62,7 @@ export class Services implements AfterViewInit, OnDestroy {
       this.host.nativeElement.querySelector<HTMLElement>('#servicos') ?? this.host.nativeElement;
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries.some((entry) => entry.isIntersecting);
+        const visible = entries.at(-1)?.isIntersecting ?? false;
         this.setActive(visible);
       },
       { threshold: 0 },
@@ -98,7 +98,10 @@ export class Services implements AfterViewInit, OnDestroy {
     const stack = el?.parentElement;
     if (!el || !stack) return;
 
-    if (this.tops.length === 0) this.measure();
+    // Remede sempre: zoom/resize fora da viewport pode ter desligado o sticky
+    // (ex.: @media max-height: 700px) antes de o IntersectionObserver reagir.
+    this.measure();
+    if (!this.stickyActive) return;
     const stickyTop = this.tops[index] ?? 0;
     if (stickyTop <= 0) return;
 

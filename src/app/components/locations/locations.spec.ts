@@ -1,15 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Locations } from './locations';
 
+const preconnects = (): HTMLLinkElement[] =>
+  Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel="preconnect"]'));
+
+const panelHrefs = (element: HTMLElement): Array<string | null> =>
+  Array.from(element.querySelectorAll<HTMLAnchorElement>('.loc-panel a[href]')).map((link) =>
+    link.getAttribute('href'),
+  );
+
 describe('Locations', () => {
   let fixture: ComponentFixture<Locations>;
   let element: HTMLElement;
 
   const triggers = (): HTMLButtonElement[] =>
     Array.from(element.querySelectorAll<HTMLButtonElement>('button[aria-controls^="loc-panel-"]'));
-
-  const preconnects = (): HTMLLinkElement[] =>
-    Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel="preconnect"]'));
 
   beforeEach(async () => {
     preconnects().forEach((link) => link.remove());
@@ -40,6 +45,7 @@ describe('Locations', () => {
 
   it('não carrega iframe nem pede preconnect ao Google antes do clique', () => {
     expect(element.querySelector('iframe')).toBeNull();
+    expect(element.querySelector('.map-skeleton')).toBeNull();
     expect(preconnects()).toHaveLength(0);
     expect(element.querySelectorAll('[aria-expanded="true"]')).toHaveLength(0);
     expect(triggers().every((button) => button.getAttribute('aria-expanded') === 'false')).toBe(true);
@@ -83,5 +89,83 @@ describe('Locations', () => {
     expect(triggers()[0].getAttribute('aria-expanded')).toBe('false');
     expect(preconnects()).toHaveLength(3);
     expect(element.querySelectorAll('iframe')).toHaveLength(2);
+  });
+
+  it('só remove o skeleton e a opacidade depois que o iframe termina de carregar', () => {
+    triggers()[0].click();
+    fixture.detectChanges();
+
+    const iframe = element.querySelector('iframe')!;
+    expect(iframe.classList.contains('opacity-0')).toBe(true);
+    expect(element.querySelectorAll('.map-skeleton')).toHaveLength(1);
+
+    iframe.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+
+    expect(iframe.classList.contains('opacity-0')).toBe(false);
+    expect(element.querySelector('.map-skeleton')).toBeNull();
+  });
+
+  it('codifica coordenadas e busca nos links de embed e do Google Maps', () => {
+    triggers()[0].click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('iframe')?.getAttribute('src')).toBe(
+      'https://www.google.com/maps?q=-7.023823%2C-37.274273&z=15&output=embed',
+    );
+    expect(panelHrefs(element)).toContain(
+      'https://www.google.com/maps/search/?api=1&query=-7.023823%2C-37.274273',
+    );
+
+    triggers()[1].click();
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('iframe')[1]?.getAttribute('src')).toBe(
+      'https://www.google.com/maps?q=Instituto%20YSO%20Sousa%20PB&z=15&output=embed',
+    );
+    expect(panelHrefs(element)).toContain(
+      'https://www.google.com/maps/search/?api=1&query=Instituto%20YSO%20Sousa%20PB',
+    );
+  });
+});
+
+describe('Locations em iPad (iPadOS com UA de Mac e toque)', () => {
+  let fixture: ComponentFixture<Locations>;
+  let element: HTMLElement;
+
+  beforeEach(async () => {
+    vi.spyOn(Navigator.prototype, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
+    );
+    // jsdom não implementa maxTouchPoints; define na instância do navigator.
+    Object.defineProperty(window.navigator, 'maxTouchPoints', {
+      configurable: true,
+      get: () => 5,
+    });
+    preconnects().forEach((link) => link.remove());
+
+    await TestBed.configureTestingModule({
+      imports: [Locations],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Locations);
+    element = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete (window.navigator as unknown as { maxTouchPoints?: number }).maxTouchPoints;
+    fixture?.destroy();
+    preconnects().forEach((link) => link.remove());
+  });
+
+  it('usa o Apple Maps com coordenadas e nome da clínica', () => {
+    element.querySelector<HTMLButtonElement>('button[aria-controls="loc-panel-0"]')!.click();
+    fixture.detectChanges();
+
+    expect(panelHrefs(element)).toContain(
+      'https://maps.apple.com/?ll=-7.023823,-37.274273&q=CLINAP%20%E2%80%94%20Medical%20Empresarial%20Center',
+    );
   });
 });

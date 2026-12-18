@@ -12,6 +12,8 @@ import {
 describe('clinic-data', () => {
   it('mantém os registros, unidades e serviços esperados', () => {
     expect(CRMS).toEqual(['CRM PB 3738', 'CRM PE 20972', 'CRM BA 28449', 'CRM RN 2940']);
+    expect(WHATSAPP_NUMBER).toBe('5583982349308');
+    expect(WHATSAPP_NUMBER).toMatch(/^[1-9]\d{11,14}$/);
     expect(CLINICS).toHaveLength(6);
     expect(CLINICS.find((clinic) => clinic.state === 'BA')?.city).toBe('Bahia');
     expect(SERVICES).toHaveLength(7);
@@ -77,7 +79,7 @@ describe('renderSeoHead', () => {
     const physician = jsonLds.find((entry) => entry['@type'] === 'Physician');
     const faq = jsonLds.find((entry) => entry['@type'] === 'FAQPage');
 
-    expect(physician?.['telephone']).toBe(`+${WHATSAPP_NUMBER}`);
+    expect(physician?.['telephone']).toBe('+5583982349308');
     expect(physician?.['url']).toBe('https://annevaleria.aureaecosystem.com.br/');
     expect(physician?.['areaServed']).toContain('Bahia');
     expect(physician?.['areaServed']).toHaveLength(CLINICS.length);
@@ -107,6 +109,13 @@ describe('renderSeoHead', () => {
 describe('applySeo', () => {
   let originalHead: string;
 
+  const canonicalHref = (): string | null | undefined =>
+    document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.getAttribute('href');
+  const ogUrl = (): string | null | undefined =>
+    document.head
+      .querySelector<HTMLMetaElement>('meta[property="og:url"]')
+      ?.getAttribute('content');
+
   beforeEach(() => {
     originalHead = document.head.innerHTML;
     TestBed.configureTestingModule({});
@@ -131,6 +140,21 @@ describe('applySeo', () => {
     expect(canonical?.getAttribute('href')).not.toContain('javascript:');
     expect(ogUrl?.getAttribute('content')).toBe(`${origin}/`);
     expect(title.getTitle()).toContain('Dra. Anne Valéria');
+  });
+
+  it('ignora canonical protocol-relative e usa a origem da página', () => {
+    document.head.innerHTML =
+      '<link rel="canonical" href="//evil.com"><meta property="og:url" content="https://annevaleria.aureaecosystem.com.br/">';
+    const meta = TestBed.inject(Meta);
+    const title = TestBed.inject(Title);
+
+    applySeo(meta, title, document);
+
+    const origin = document.location.origin;
+    expect(canonicalHref()).toBe(`${origin}/`);
+    expect(ogUrl()).toBe(`${origin}/`);
+    expect(canonicalHref()).not.toContain('evil.com');
+    expect(ogUrl()).not.toContain('evil.com');
   });
 
   it('não reescreve title nem metatags quando o build já deixou canonical e og:url válidos', () => {

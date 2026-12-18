@@ -97,6 +97,18 @@ describe('FacebookPixelService', () => {
     expect(fbq.queue).toHaveLength(queueLength);
   });
 
+  it('limpa cookies remanescentes mesmo sem init nesta sessão', () => {
+    document.cookie = '_fbp=fb.1.123; path=/';
+    document.cookie = '_fbc=fb.1.456; path=/';
+    expect(document.cookie).toContain('_fbp=');
+
+    service.disable();
+
+    expect(document.cookie).not.toContain('_fbp=');
+    expect(document.cookie).not.toContain('_fbc=');
+    expect(fbWindow.fbq).toBeUndefined();
+  });
+
   it('volta a enviar eventos se o consentimento for concedido novamente', () => {
     service.init();
     service.disable();

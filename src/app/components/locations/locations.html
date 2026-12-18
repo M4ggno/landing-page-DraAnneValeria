@@ -47,7 +47,7 @@
               <div class="rounded-[14px] border border-gold/20 bg-white/[0.03] p-3">
                 @if (maps[i]; as map) {
                   <div class="relative h-64 rounded-[10px] overflow-hidden bg-dark-warm">
-                    @if (!loaded().has(i)) {
+                    @if (openIndex() === i && !loaded().has(i)) {
                       <div class="map-skeleton absolute inset-0" aria-hidden="true"></div>
                     }
                     @if (visited().has(i)) {

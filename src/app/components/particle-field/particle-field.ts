@@ -77,7 +77,7 @@ export class ParticleField {
     if (typeof IntersectionObserver !== 'undefined') {
       const inView = new IntersectionObserver(
         (entries) => {
-          this.visible = entries[0]?.isIntersecting ?? true;
+          this.visible = entries.at(-1)?.isIntersecting ?? true;
           this.sync();
         },
         { threshold: 0.05 },
@@ -131,6 +131,10 @@ export class ParticleField {
 
   /** Liga/desliga a animação conforme visibilidade e preferência de movimento. */
   private sync(): void {
+    if (!this.ctx) {
+      this.stop();
+      return;
+    }
     if (this.visible && !document.hidden && !this.reduced) this.run();
     else this.stop();
   }

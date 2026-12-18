@@ -131,7 +131,9 @@ export class ThreeBackground implements OnInit {
     this.lastWidth = window.innerWidth;
     this.lastHeight = window.innerHeight;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    this.renderer.setSize(this.lastWidth, this.lastHeight);
+    // Sem updateStyle: o tamanho visual vem do CSS (w-full h-dvh), que acompanha a
+    // barra de endereço mobile mesmo quando o resize é ignorado.
+    this.renderer.setSize(this.lastWidth, this.lastHeight, false);
 
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(60, this.lastWidth / this.lastHeight, 0.1, 200);
@@ -272,7 +274,7 @@ export class ThreeBackground implements OnInit {
     this.lastHeight = height;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(width, height);
+    this.renderer.setSize(width, height, false);
     if (this.reducedMotion || !this.running) this.renderFrame();
   }
 

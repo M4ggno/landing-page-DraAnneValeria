@@ -46,12 +46,11 @@ try {
 }
 const { SEO, normalizeSiteUrl, renderSeoHead } = seoModule;
 
-const siteUrl = normalizeSiteUrl(
-  process.env.SITE_URL ||
-    SEO.siteUrl ||
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-    process.env.VERCEL_URL,
-);
+// Tenta cada candidato em ordem: um SITE_URL inválido não pode descartar os fallbacks da Vercel.
+const siteUrl =
+  [process.env.SITE_URL, SEO.siteUrl, process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_URL]
+    .map((candidate) => normalizeSiteUrl(candidate))
+    .find(Boolean) ?? '';
 if (!siteUrl) {
   console.warn('[seo] Nenhuma URL definida (SITE_URL / VERCEL_PROJECT_PRODUCTION_URL): usando caminhos relativos.');
 }
@@ -61,7 +60,7 @@ const pattern = /[ \t]*<!-- SEO:START[\s\S]*?<!-- SEO:END -->/;
 if (!pattern.test(html)) {
   throw new Error('[seo] Marcadores <!-- SEO:START --> / <!-- SEO:END --> não encontrados em index.html');
 }
-await writeFile(indexPath, html.replace(pattern, renderSeoHead(siteUrl)));
+await writeFile(indexPath, html.replace(pattern, () => renderSeoHead(siteUrl)));
 console.log(`[seo] Tags injetadas em index.html (${siteUrl || 'sem domínio'})`);
 
 // Sitemap + linha Sitemap: no robots.txt (a página é única; âncoras não são URLs de sitemap).

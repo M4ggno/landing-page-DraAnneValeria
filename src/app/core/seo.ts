@@ -237,7 +237,7 @@ export function applySeo(meta: Meta, title: Title, doc: Document): void {
 
   const origin =
     normalizeSiteUrl(SEO.siteUrl) ||
-    safeOrigin(canonical?.href) ||
+    safeOrigin(canonical?.getAttribute('href')) ||
     safeOrigin(doc.location?.origin);
   title.setTitle(SEO.title);
   for (const tag of seoMetaTags(origin)) {

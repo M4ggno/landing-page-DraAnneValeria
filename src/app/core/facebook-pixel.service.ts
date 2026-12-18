@@ -56,8 +56,9 @@ export class FacebookPixelService {
 
   /** Encerra o envio de eventos e descarta os cookies do pixel. */
   disable(): void {
-    if (!this.initialized) return;
-    this.setEnabled(false);
+    if (this.initialized) this.setEnabled(false);
+    // Limpa mesmo sem init nesta sessão: cookies _fbp/_fbc de 90 dias podem ter
+    // sobrado de uma sessão anterior com consentimento (ou localStorage apagado).
     this.clearCookies();
   }
 
