@@ -70,19 +70,23 @@ export class ParticleField {
 
     const target = canvas.parentElement ?? canvas;
 
-    const observer = new ResizeObserver(() => this.resize());
-    observer.observe(target);
-    this.destroyRef.onDestroy(() => observer.disconnect());
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => this.resize());
+      observer.observe(target);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    }
 
-    const inView = new IntersectionObserver(
-      (entries) => {
-        this.visible = entries[0]?.isIntersecting ?? true;
-        this.sync();
-      },
-      { threshold: 0.05 },
-    );
-    inView.observe(target);
-    this.destroyRef.onDestroy(() => inView.disconnect());
+    if (typeof IntersectionObserver !== 'undefined') {
+      const inView = new IntersectionObserver(
+        (entries) => {
+          this.visible = entries[0]?.isIntersecting ?? true;
+          this.sync();
+        },
+        { threshold: 0.05 },
+      );
+      inView.observe(target);
+      this.destroyRef.onDestroy(() => inView.disconnect());
+    }
 
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.destroyRef.onDestroy(() =>

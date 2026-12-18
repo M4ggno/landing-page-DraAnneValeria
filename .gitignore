@@ -43,3 +43,8 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 briefing.md
+
+# Internal audit reports (local only)
+SECURITY-AUDIT.md
+RELATORIO-AUDITORIA.md
+media-source/photos/photo4_sobre_hires_semalfa.png

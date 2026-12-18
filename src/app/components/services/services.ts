@@ -132,7 +132,7 @@ export class Services implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     if (typeof window === 'undefined') return;
     // Com "reduzir movimento" o CSS já desliga o empilhamento; não vale rodar o rAF.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
     this.zone.runOutsideAngular(() => {
       const onScroll = () => this.schedule();
