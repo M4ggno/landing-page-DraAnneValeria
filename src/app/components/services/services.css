@@ -43,10 +43,8 @@
   /* Afunila pro topo: o card de trás "entra" atrás do da frente. */
   transform-origin: 50% 0;
   transform: scale(calc(1 - var(--depth, 0) * 0.035));
-  filter: brightness(calc(1 - var(--depth, 0) * 0.12));
   transition:
     transform 0.5s var(--ease-out),
-    filter 0.5s var(--ease-out),
     border-color 0.3s var(--ease-out),
     box-shadow 0.3s var(--ease-out);
   will-change: transform;
@@ -173,6 +171,19 @@
   pointer-events: none;
 }
 
+/* Profundidade na pilha: camada escura com opacity (composta na GPU) em vez de
+   `filter: brightness()`, que força repaint da textura inteira a cada frame. */
+.svc-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgb(10 7 5);
+  opacity: calc(var(--depth, 0) * 0.14);
+  transition: opacity 0.5s var(--ease-out);
+  pointer-events: none;
+}
+
 .svc-card:hover::before {
   transform: translateX(130%);
 }
@@ -264,9 +275,12 @@
     position: relative;
     top: auto;
     transform: none;
-    filter: none;
     transition: none;
     will-change: auto;
+  }
+
+  .svc-card::after {
+    display: none;
   }
 
   .svc-rail {
@@ -280,12 +294,12 @@
     position: relative;
     top: auto;
     transform: none;
-    filter: none;
     transition: none;
     will-change: auto;
   }
 
-  .svc-card::before {
+  .svc-card::before,
+  .svc-card::after {
     display: none;
   }
 

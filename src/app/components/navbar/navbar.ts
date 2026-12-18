@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { WhatsappService } from '../../core/whatsapp.service';
 
 @Component({
@@ -7,10 +7,10 @@ import { WhatsappService } from '../../core/whatsapp.service';
   styleUrl: './navbar.css',
   templateUrl: './navbar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:scroll)': 'onScroll()' },
 })
-export class Navbar {
+export class Navbar implements OnInit {
   protected readonly whatsapp = inject(WhatsappService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly scrolled = signal(false);
 
@@ -21,7 +21,17 @@ export class Navbar {
     { href: '#faq', label: 'Dúvidas' },
   ];
 
-  onScroll(): void {
-    this.scrolled.set(window.scrollY > 60);
+  ngOnInit(): void {
+    if (typeof window === 'undefined') return;
+    // Listener nativo e passivo fora do ciclo do Angular; só atualiza ao cruzar o limiar.
+    const onScroll = (): void => this.syncScrolled();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    this.destroyRef.onDestroy(() => window.removeEventListener('scroll', onScroll));
+    this.syncScrolled();
+  }
+
+  private syncScrolled(): void {
+    const next = window.scrollY > 60;
+    if (this.scrolled() !== next) this.scrolled.set(next);
   }
 }

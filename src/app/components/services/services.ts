@@ -31,6 +31,7 @@ interface Service {
 export class Services implements AfterViewInit, OnDestroy {
   protected readonly whatsapp = inject(WhatsappService);
   private readonly zone = inject(NgZone);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @ViewChildren('card', { read: ElementRef }) private cardRefs?: QueryList<ElementRef<HTMLElement>>;
 
@@ -38,15 +39,25 @@ export class Services implements AfterViewInit, OnDestroy {
   protected readonly activeIndex = signal(0);
 
   private tops: number[] = [];
+  private depths: number[] = [];
+  private stickyActive = false;
+  private listening = false;
   private frame = 0;
   private teardown: Array<() => void> = [];
+
+  private readonly onScroll = (): void => this.schedule();
+  private readonly onResize = (): void => {
+    this.measure();
+    this.update();
+  };
 
   /**
    * Os cards "empilham" de baixo pra cima: cada um é `sticky` num `top` um pouco
    * maior que o anterior (ver `services.css` + `--i`), então o próximo sobe e
    * cobre o de trás. Um `requestAnimationFrame` marca a "profundidade" de cada
-   * card (`--depth`) para os de trás recuarem (escala + brilho) conforme a pilha
-   * cresce — o efeito de baralho. Roda fora do Angular (sem CD por frame).
+   * card (`--depth`) para os de trás recuarem (escala + camada escura) conforme a
+   * pilha cresce — o efeito de baralho. Roda fora do Angular e só enquanto a
+   * seção está na viewport.
    */
   protected readonly services: Service[] = [
     {
@@ -135,23 +146,27 @@ export class Services implements AfterViewInit, OnDestroy {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
     this.zone.runOutsideAngular(() => {
-      const onScroll = () => this.schedule();
-      const onResize = () => {
-        this.measure();
-        this.update();
-      };
+      if (typeof IntersectionObserver === 'undefined') {
+        this.setActive(true);
+        return;
+      }
 
-      window.addEventListener('scroll', onScroll, { passive: true });
-      window.addEventListener('resize', onResize, { passive: true });
-      this.teardown.push(() => window.removeEventListener('scroll', onScroll));
-      this.teardown.push(() => window.removeEventListener('resize', onResize));
-
-      this.measure();
-      this.update();
+      const section =
+        this.host.nativeElement.querySelector<HTMLElement>('#servicos') ?? this.host.nativeElement;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries.some((entry) => entry.isIntersecting);
+          this.setActive(visible);
+        },
+        { threshold: 0 },
+      );
+      observer.observe(section);
+      this.teardown.push(() => observer.disconnect());
     });
   }
 
   ngOnDestroy(): void {
+    this.setActive(false);
     for (const off of this.teardown) off();
     if (this.frame) cancelAnimationFrame(this.frame);
   }
@@ -177,6 +192,7 @@ export class Services implements AfterViewInit, OnDestroy {
     const stack = el?.parentElement;
     if (!el || !stack) return;
 
+    if (this.tops.length === 0) this.measure();
     const stickyTop = this.tops[index] ?? 0;
     if (stickyTop <= 0) return;
 
@@ -193,18 +209,49 @@ export class Services implements AfterViewInit, OnDestroy {
     }
   }
 
+  /**
+   * Liga/desliga os listeners de scroll conforme a seção entra ou sai da viewport:
+   * fora dela (hero/rodapé) não há card sticky para acompanhar.
+   */
+  private setActive(active: boolean): void {
+    if (active === this.listening) return;
+    this.listening = active;
+
+    if (active) {
+      window.addEventListener('scroll', this.onScroll, { passive: true });
+      window.addEventListener('resize', this.onResize, { passive: true });
+      this.measure();
+      this.update();
+    } else {
+      window.removeEventListener('scroll', this.onScroll);
+      window.removeEventListener('resize', this.onResize);
+      if (this.frame) {
+        cancelAnimationFrame(this.frame);
+        this.frame = 0;
+      }
+    }
+  }
+
+  private cards(): HTMLElement[] {
+    return this.cardRefs ? this.cardRefs.toArray().map((c) => c.nativeElement) : [];
+  }
+
   /** Lê o `top` já resolvido de cada card (inclui o `min()` com `dvh`) em vez
    * de recalcular a partir das variáveis CSS, para ser robusto ao clamp.
    */
   private measure(): void {
-    const els = this.cardRefs ? this.cardRefs.toArray().map((c) => c.nativeElement) : [];
+    const els = this.cards();
     if (els.length === 0) return;
 
+    let allSticky = true;
     this.tops = els.map((el) => {
-      const raw = getComputedStyle(el).top;
-      const num = parseFloat(raw);
+      const style = getComputedStyle(el);
+      if (style.position !== 'sticky') allSticky = false;
+      const num = parseFloat(style.top);
       return Number.isFinite(num) ? num : 0;
     });
+    this.stickyActive = allSticky && this.tops.some((top) => top > 0);
+    this.depths = [];
   }
 
   private schedule(): void {
@@ -216,23 +263,28 @@ export class Services implements AfterViewInit, OnDestroy {
   }
 
   private update(): void {
-    const els = this.cardRefs ? this.cardRefs.toArray().map((c) => c.nativeElement) : [];
+    const els = this.cards();
     if (els.length === 0) return;
     if (this.tops.length !== els.length) this.measure();
 
     // Os cards travam em ordem, então o "stuck" forma um prefixo: o último que
     // travou é o topo do baralho. Os de trás recebem `--depth` = distância até ele.
     let topmost = -1;
-    for (let i = 0; i < els.length; i++) {
-      const rect = els[i].getBoundingClientRect();
-      const stuck = rect.top <= (this.tops[i] ?? 0) + 1 && rect.bottom > 0;
-      if (!stuck) break;
-      topmost = i;
+    if (this.stickyActive) {
+      for (let i = 0; i < els.length; i++) {
+        const rect = els[i].getBoundingClientRect();
+        const stuck = rect.top <= (this.tops[i] ?? 0) + 1 && rect.bottom > 0;
+        if (!stuck) break;
+        topmost = i;
+      }
     }
 
     for (let i = 0; i < els.length; i++) {
       const depth = topmost < 0 ? 0 : Math.max(0, topmost - i);
-      els[i].style.setProperty('--depth', String(depth));
+      if (this.depths[i] !== depth) {
+        this.depths[i] = depth;
+        els[i].style.setProperty('--depth', String(depth));
+      }
     }
 
     const active = Math.max(0, topmost);

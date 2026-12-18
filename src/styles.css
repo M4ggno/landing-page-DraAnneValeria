@@ -123,13 +123,12 @@ a { @apply no-underline text-inherit; }
   width: 45%;
   height: 100%;
   background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  transform: skewX(-20deg);
+  transform: translateX(0) skewX(-20deg);
   animation: shimmer 3.4s ease-in-out infinite;
 }
 @keyframes shimmer {
-  0%   { left: -70%; }
-  55%  { left: 130%; }
-  100% { left: 130%; }
+  0%   { transform: translateX(0) skewX(-20deg); }
+  55%, 100% { transform: translateX(445%) skewX(-20deg); }
 }
 
 /* Acessibilidade: desliga movimento para quem pediu menos animação no sistema */

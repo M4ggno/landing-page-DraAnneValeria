@@ -11,21 +11,15 @@
   <app-navbar />
   <main id="conteudo" tabindex="-1" class="outline-none">
     <app-hero />
-    <!-- Seções abaixo da dobra viram chunks separados, renderizados assim que o navegador fica ocioso -->
-    @defer (on idle) {
-      <app-differentials />
-      <app-services />
-      <app-about />
-      <app-locations />
-      <app-faq />
-      <app-cta />
-    } @placeholder {
-      <div class="min-h-svh" aria-hidden="true"></div>
-    }
+    <!-- Seções leves ficam no bundle inicial: âncoras como /#servicos funcionam em carregamento direto -->
+    <app-differentials />
+    <app-services />
+    <app-about />
+    <app-locations />
+    <app-faq />
+    <app-cta />
   </main>
-  @defer (on idle) {
-    <app-footer [class.banner-open]="!consent.decided()" />
-  }
+  <app-footer [class.banner-open]="!consent.decided()" />
 </div>
 
 <app-consent-banner />

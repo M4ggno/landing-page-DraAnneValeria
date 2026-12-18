@@ -1,8 +1,10 @@
-<div
-  class="fixed inset-0 z-[9999] bg-dark flex items-center justify-center transition-[opacity,visibility] duration-500"
-  [class.opacity-0]="hidden()"
-  [class.invisible]="hidden()"
-  aria-hidden="true"
->
-  <img src="icons/icon-animated.svg" alt="" class="w-[240px]" />
-</div>
+@if (!removed()) {
+  <div
+    class="fixed inset-0 z-[9999] bg-dark flex items-center justify-center transition-[opacity,visibility] duration-500 motion-reduce:transition-none"
+    [class.opacity-0]="hidden()"
+    [class.invisible]="hidden()"
+    aria-hidden="true"
+  >
+    <img src="icons/icon-animated.svg" alt="" class="w-[240px]" width="240" height="203" />
+  </div>
+}

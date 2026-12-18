@@ -11,17 +11,17 @@ import type * as Three from './three-lite';
 
 type ThreeLite = typeof Three;
 
+/** Abaixo dessa largura o layout é mobile (barra de endereço altera só a altura). */
+const MOBILE_MAX_WIDTH = 768;
+/** Variações de altura menores que isso em mobile são UI do navegador, não resize real. */
+const RESIZE_HEIGHT_TOLERANCE = 0.15;
+
 @Component({
   imports: [],
   selector: 'app-three-background',
   styleUrl: './three-background.css',
   templateUrl: './three-background.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    '(window:mousemove)': 'onMouseMove($event)',
-    '(window:resize)': 'onResize()',
-    '(document:visibilitychange)': 'onVisibilityChange()',
-  },
 })
 export class ThreeBackground implements OnInit {
   @ViewChild('canvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
@@ -38,41 +38,104 @@ export class ThreeBackground implements OnInit {
   private running = false;
   private destroyed = false;
   private reducedMotion = false;
+  /** true enquanto o Hero (#inicio) intersecta a viewport; abaixo dele o fundo está coberto. */
+  private inView = true;
+  private lastWidth = 0;
+  private lastHeight = 0;
+  private heroObserver?: IntersectionObserver;
+  private idleId?: number;
+  private idleTimeout?: ReturnType<typeof setTimeout>;
 
   ngOnInit(): void {
+    if (typeof window === 'undefined') return;
     this.destroyRef.onDestroy(() => this.dispose());
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    this.lastWidth = window.innerWidth;
+    this.lastHeight = window.innerHeight;
 
-    // three.js carregado só quando o navegador estiver ocioso, para não competir com o conteúdo inicial
-    const load = async () => {
-      const mod = await import('./three-lite');
+    // Listeners nativos e passivos: não disparam change detection a cada pixel de mousemove.
+    const onMouseMove = (e: MouseEvent): void => this.onMouseMove(e);
+    const onResize = (): void => this.onResize();
+    const onVisibilityChange = (): void => this.onVisibilityChange();
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    });
+
+    this.scheduleLoad();
+  }
+
+  /** Carrega o three.js só quando o navegador estiver ocioso, sem competir com o conteúdo inicial. */
+  private scheduleLoad(): void {
+    const load = async (): Promise<void> => {
+      this.idleId = undefined;
+      this.idleTimeout = undefined;
       if (this.destroyed) return;
-      this.THREE = mod;
-      this.init();
+      this.observeHero();
+      try {
+        const mod = await import('./three-lite');
+        if (this.destroyed) return;
+        this.THREE = mod;
+        this.init();
+      } catch {
+        // Chunk indisponível (offline/rede): o site segue com o fundo CSS.
+      }
     };
-    if ('requestIdleCallback' in window) {
-      requestIdleCallback(() => void load(), { timeout: 2500 });
+
+    if (typeof requestIdleCallback === 'function') {
+      this.idleId = requestIdleCallback(() => void load(), { timeout: 2500 });
     } else {
-      setTimeout(() => void load(), 1200);
+      this.idleTimeout = setTimeout(() => void load(), 1200);
     }
+  }
+
+  /**
+   * Pausa o loop quando o Hero sai da viewport: as seções seguintes são opacas e
+   * cobrem o canvas fixo, então renderizar WebGL ali é só gasto de CPU/GPU e bateria.
+   */
+  private observeHero(): void {
+    if (typeof IntersectionObserver === 'undefined' || this.heroObserver) return;
+    const hero = document.getElementById('inicio');
+    if (!hero) return;
+    this.heroObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) this.inView = entry.isIntersecting;
+        this.syncLoop();
+      },
+      { threshold: 0 },
+    );
+    this.heroObserver.observe(hero);
   }
 
   private init(): void {
     const T = this.THREE;
-    if (!T) return;
+    if (!T || this.destroyed) return;
     const canvas = this.canvasRef.nativeElement;
 
-    this.renderer = new T.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: false,
-      powerPreference: 'low-power',
-    });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    try {
+      this.renderer = new T.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: false,
+        powerPreference: 'low-power',
+      });
+    } catch {
+      // Sem WebGL (contexto indisponível/bloqueado): mantém o fundo estático.
+      this.renderer = undefined;
+      return;
+    }
+
+    this.lastWidth = window.innerWidth;
+    this.lastHeight = window.innerHeight;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setSize(this.lastWidth, this.lastHeight);
 
     this.scene = new T.Scene();
-    this.camera = new T.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+    this.camera = new T.PerspectiveCamera(60, this.lastWidth / this.lastHeight, 0.1, 200);
     this.camera.position.z = 30;
 
     const count = window.innerWidth < 768 ? 360 : 680;
@@ -99,14 +162,16 @@ export class ThreeBackground implements OnInit {
     this.particles = new T.Points(geo, mat);
     this.scene.add(this.particles);
 
-    // Pulmão (icon.svg) estático no plano de fundo
+    // Pulmão (favicon.svg, mesma arte usada como ícone do site) estático no plano de fundo
     const img = new Image();
     img.onload = () => {
       if (this.destroyed || !this.scene) return;
       const c = document.createElement('canvas');
       c.width = 512;
       c.height = 512;
-      c.getContext('2d')!.drawImage(img, 0, 0, 512, 512);
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, 512, 512);
       const tex = new T.CanvasTexture(c);
       const plane = new T.Mesh(
         new T.PlaneGeometry(26, 26 * (303.75 / 358.5)),
@@ -122,7 +187,7 @@ export class ThreeBackground implements OnInit {
       this.scene.add(plane);
       if (this.reducedMotion) this.renderFrame();
     };
-    img.src = 'icons/icon.svg';
+    img.src = 'icons/favicon.svg';
 
     const ringMat = new T.LineBasicMaterial({
       color: 0xc16738,
@@ -144,14 +209,14 @@ export class ThreeBackground implements OnInit {
     if (this.reducedMotion) {
       this.renderFrame();
     } else {
-      this.start();
+      this.syncLoop();
     }
   }
 
   private start(): void {
     if (this.running || this.reducedMotion || !this.renderer) return;
     this.running = true;
-    const loop = () => {
+    const loop = (): void => {
       if (!this.running) return;
       this.renderFrame();
       this.animId = requestAnimationFrame(loop);
@@ -162,6 +227,14 @@ export class ThreeBackground implements OnInit {
   private stop(): void {
     this.running = false;
     cancelAnimationFrame(this.animId);
+    this.animId = 0;
+  }
+
+  /** Loop ativo apenas com canvas criado, aba visível e Hero na viewport. */
+  private syncLoop(): void {
+    if (!this.renderer || this.reducedMotion) return;
+    if (this.inView && !document.hidden) this.start();
+    else this.stop();
   }
 
   private renderFrame(): void {
@@ -176,28 +249,49 @@ export class ThreeBackground implements OnInit {
     this.renderer.render(this.scene, this.camera);
   }
 
-  onMouseMove(e: MouseEvent): void {
+  private onMouseMove(e: MouseEvent): void {
     this.mouse.x = (e.clientX / window.innerWidth - 0.5) * 2;
     this.mouse.y = (e.clientY / window.innerHeight - 0.5) * 2;
   }
 
-  onResize(): void {
+  private onResize(): void {
     if (!this.renderer || !this.camera) return;
-    this.camera.aspect = window.innerWidth / window.innerHeight;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+
+    // Em mobile a barra de endereço muda só a altura (<15%); ignora para não redimensionar o WebGL.
+    if (
+      width < MOBILE_MAX_WIDTH &&
+      width === this.lastWidth &&
+      this.lastHeight > 0 &&
+      Math.abs(height - this.lastHeight) < this.lastHeight * RESIZE_HEIGHT_TOLERANCE
+    ) {
+      return;
+    }
+
+    this.lastWidth = width;
+    this.lastHeight = height;
+    this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    if (this.reducedMotion) this.renderFrame();
+    this.renderer.setSize(width, height);
+    if (this.reducedMotion || !this.running) this.renderFrame();
   }
 
   /** Pausa o loop quando a aba fica em segundo plano (economiza CPU/GPU e bateria). */
-  onVisibilityChange(): void {
-    if (document.hidden) this.stop();
-    else this.start();
+  private onVisibilityChange(): void {
+    this.syncLoop();
   }
 
   private dispose(): void {
     this.destroyed = true;
     this.stop();
+    if (this.idleId !== undefined && typeof cancelIdleCallback === 'function') {
+      cancelIdleCallback(this.idleId);
+    }
+    if (this.idleTimeout !== undefined) clearTimeout(this.idleTimeout);
+    this.heroObserver?.disconnect();
+    this.heroObserver = undefined;
+
     const T = this.THREE;
     if (!T) return;
     this.scene?.traverse((obj) => {
