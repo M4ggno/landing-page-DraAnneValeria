@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { CRMS } from '../../core/clinic-data';
 import { FadeInDirective } from '../../core/fade-in.directive';
 
 @Component({
@@ -9,5 +10,5 @@ import { FadeInDirective } from '../../core/fade-in.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class About {
-  protected readonly crms = ['CRM PB 3738', 'CRM PE 20972', 'CRM BA 28449', 'CRM RN 2940'];
+  protected readonly crms = CRMS;
 }

@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
+import { DOCTOR, WHATSAPP_NUMBER } from './clinic-data';
 import { FacebookPixelService } from './facebook-pixel.service';
 
-const DEFAULT_MESSAGE = 'Olá! Gostaria de agendar uma consulta com a Dra. Anne Valéria.';
-const WHATSAPP_NUMBER = '5583982349308';
+const DEFAULT_MESSAGE = `Olá! Gostaria de agendar uma consulta com a ${DOCTOR.shortName}.`;
 
 @Injectable({ providedIn: 'root' })
 export class WhatsappService {

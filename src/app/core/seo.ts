@@ -1,4 +1,5 @@
 import type { Meta, MetaDefinition, Title } from '@angular/platform-browser';
+import { CLINICS, DOCTOR, SERVICES, WHATSAPP_NUMBER } from './clinic-data';
 
 /**
  * Fonte única de SEO / prévia de compartilhamento do site.
@@ -15,7 +16,7 @@ export const SEO = {
   siteUrl: '',
   lang: 'pt-BR',
   locale: 'pt_BR',
-  siteName: 'Dra. Anne Valéria',
+  siteName: DOCTOR.shortName,
   title: 'Dra. Anne Valéria — Pneumologista, Alergologista e Imunologista | Patos PB',
   shareTitle: 'Dra. Anne Valéria — Pneumologista, Alergologista e Imunologista',
   description:
@@ -24,7 +25,7 @@ export const SEO = {
     '37 anos de experiência em Pneumologia, Alergia e Imunologia. Atendimento humanizado e individualizado. Agende pelo WhatsApp.',
   keywords:
     'pneumologista patos pb, alergologista patos pb, imunologista, dra anne valeria, consulta pneumologia, espirometria, polissonografia, asma, bronquite, rinite, alergia, clinap, instituto yso',
-  author: 'Dra. Anne Valéria Macedo Faustino',
+  author: DOCTOR.name,
   themeColor: '#1a1410',
   image: {
     path: '/og-image.jpg',
@@ -34,22 +35,14 @@ export const SEO = {
     alt: 'Dra. Anne Valéria — Pneumologista, Alergologista e Imunologista, 37 anos de experiência',
   },
   physician: {
-    name: 'Dra. Anne Valéria Macedo Faustino',
-    telephone: '+5583982349308',
-    instagram: 'https://www.instagram.com/draannevaleria_/',
+    name: DOCTOR.name,
+    telephone: `+${WHATSAPP_NUMBER}`,
+    instagram: DOCTOR.instagram,
     locality: 'Patos',
     region: 'PB',
     specialties: ['Pulmonary Medicine', 'Allergy', 'Immunology'],
-    areaServed: ['Patos, PB', 'Sousa, PB', 'Pombal, PB', 'Caicó, RN', 'Afogados da Ingazeira, PE', 'Bahia'],
-    services: [
-      { type: 'MedicalProcedure', name: 'Consulta em Pneumologia' },
-      { type: 'MedicalProcedure', name: 'Avaliação de Alergias e Alterações da Imunidade' },
-      { type: 'MedicalTest', name: 'Espirometria' },
-      { type: 'MedicalTherapy', name: 'Imunoterapia' },
-      { type: 'MedicalProcedure', name: 'Acompanhamento de Doenças Respiratórias Crônicas' },
-      { type: 'MedicalProcedure', name: 'Avaliação de Risco Cirúrgico' },
-      { type: 'MedicalTest', name: 'Polissonografia' },
-    ],
+    areaServed: CLINICS.map((clinic) => clinic.areaLabel ?? `${clinic.city}, ${clinic.state}`),
+    services: SERVICES.map((service) => ({ type: service.schemaType, name: service.schemaName })),
   },
 } as const;
 

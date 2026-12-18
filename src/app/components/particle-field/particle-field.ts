@@ -3,7 +3,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  NgZone,
   afterNextRender,
   inject,
   viewChild,
@@ -29,8 +28,8 @@ interface Pulse {
 /**
  * Camada decorativa de partículas: pequenas bolinhas douradas que flutuam e,
  * de tempos em tempos, soltam pulsos circulares que se expandem e desvanecem.
- * Desenhada em <canvas> 2D, fora da zona do Angular, pausando quando a seção
- * sai da tela ou a aba vai para segundo plano. Respeita prefers-reduced-motion.
+ * Desenhada em <canvas> 2D, pausando quando a seção sai da tela ou a aba vai
+ * para segundo plano. Respeita prefers-reduced-motion.
  */
 @Component({
   selector: 'app-particle-field',
@@ -41,7 +40,6 @@ interface Pulse {
 })
 export class ParticleField {
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
-  private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
 
   private ctx: CanvasRenderingContext2D | null = null;
@@ -94,7 +92,7 @@ export class ParticleField {
     );
 
     this.resize();
-    if (!this.reduced) this.zone.runOutsideAngular(() => this.sync());
+    if (!this.reduced) this.sync();
   }
 
   private onVisibilityChange = (): void => this.sync();

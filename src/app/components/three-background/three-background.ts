@@ -4,8 +4,8 @@ import {
   DestroyRef,
   ElementRef,
   OnInit,
-  ViewChild,
   inject,
+  viewChild,
 } from '@angular/core';
 import type * as Three from './three-lite';
 
@@ -24,8 +24,7 @@ const RESIZE_HEIGHT_TOLERANCE = 0.15;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThreeBackground implements OnInit {
-  @ViewChild('canvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
-
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly destroyRef = inject(DestroyRef);
 
   private THREE?: ThreeLite;
@@ -114,7 +113,7 @@ export class ThreeBackground implements OnInit {
   private init(): void {
     const T = this.THREE;
     if (!T || this.destroyed) return;
-    const canvas = this.canvasRef.nativeElement;
+    const canvas = this.canvasRef().nativeElement;
 
     try {
       this.renderer = new T.WebGLRenderer({

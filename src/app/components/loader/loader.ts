@@ -5,7 +5,6 @@ const FADE_MS = 500;
 @Component({
   imports: [],
   selector: 'app-loader',
-  styleUrl: './loader.css',
   templateUrl: './loader.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -4,7 +4,6 @@ import { WhatsappService } from '../../core/whatsapp.service';
 @Component({
   imports: [],
   selector: 'app-navbar',
-  styleUrl: './navbar.css',
   templateUrl: './navbar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -5,7 +5,6 @@ import { WhatsappService } from '../../core/whatsapp.service';
 @Component({
   imports: [FadeInDirective],
   selector: 'app-cta',
-  styleUrl: './cta.css',
   templateUrl: './cta.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

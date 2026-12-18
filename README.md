@@ -1,59 +1,72 @@
-# DrAnnaValeria
+# Dra. Anne Valéria — site institucional
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
+Landing page da Dra. Anne Valéria (Pneumologia, Alergia e Imunologia), feita com Angular 22,
+Tailwind CSS 4 e Three.js. O deploy é 100% estático na Vercel.
 
-## Development server
+## Requisitos
 
-To start a local development server, run:
+- Node.js 24+
+- npm 12+
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Desenvolvimento
 
 ```bash
-ng generate component component-name
+npm install
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+O servidor de desenvolvimento fica em `http://localhost:4200/`.
+
+## Build de produção
 
 ```bash
-ng generate --help
+npm run build
 ```
 
-## Building
+O script executa `ng build` e, em seguida, `node scripts/seo-inject.mjs`, que grava em
+`dist/drAnnaValeria/browser`:
 
-To build the project run:
+- `index.html` com title, description, Open Graph, Twitter, canonical e JSON-LD
+  (Physician + FAQPage) em URLs absolutas;
+- `sitemap.xml` e a linha `Sitemap:` em `robots.txt`, quando há domínio configurado;
+- o ano corrente no copyright de `privacidade.html`.
+
+Domínio do site: definido por `SITE_URL`. Na Vercel, sem `SITE_URL`, o pós-build usa
+`VERCEL_PROJECT_PRODUCTION_URL` e depois `VERCEL_URL` como fallback. Sem nenhum deles, as tags
+usam caminhos relativos.
+
+```powershell
+# PowerShell
+$env:SITE_URL="https://annevaleria.aureaecosystem.com.br"; npm run build
+```
 
 ```bash
-ng build
+# Bash
+SITE_URL=https://annevaleria.aureaecosystem.com.br npm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Os headers de segurança (CSP, HSTS, Permissions-Policy) e o cache ficam em `vercel.json`.
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Testes
 
 ```bash
-ng test
+npx ng test --watch=false
 ```
 
-## Running end-to-end tests
+A suíte usa Vitest com jsdom (`@angular/build:unit-test`).
 
-For end-to-end (e2e) testing, run:
+## Auditoria de dependências
 
 ```bash
-ng e2e
+npm audit
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Estrutura
 
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- `src/app/core/` — dados clínicos puros (`clinic-data.ts`), SEO (`seo.ts`), consentimento,
+  pixel da Meta e serviço de WhatsApp;
+- `src/app/components/` — seções da página (standalone, `OnPush`, signals);
+- `public/` — fotos, ícones, fontes self-hosted, `privacidade.html` e `robots.txt`;
+- `scripts/seo-inject.mjs` — pós-build de SEO/sitemap; `scripts/soft-alpha.mjs` e
+  `scripts/upscale-cutout.mjs` — utilitários de imagem com `sharp`;
+- `media-source/` — originais das fotos (não vão para o deploy).

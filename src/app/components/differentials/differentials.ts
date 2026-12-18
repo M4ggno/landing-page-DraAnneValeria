@@ -9,7 +9,6 @@ interface Differential {
 @Component({
   imports: [FadeInDirective],
   selector: 'app-differentials',
-  styleUrl: './differentials.css',
   templateUrl: './differentials.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,13 +1,8 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import type { Clinic } from '../../core/clinic-data';
+import { CLINICS } from '../../core/clinic-data';
 import { FadeInDirective } from '../../core/fade-in.directive';
-
-interface Location {
-  city: string;
-  state: string;
-  clinic: string;
-  query?: string;
-}
 
 interface MapLinks {
   embed: SafeResourceUrl;
@@ -36,44 +31,7 @@ export class Locations {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly document = inject(DOCUMENT);
 
-  protected readonly locations: Location[] = [
-    {
-      city: 'Patos',
-      state: 'PB',
-      clinic: 'CLINAP — Medical Empresarial Center',
-      query: '-7.023823,-37.274273',
-    },
-    {
-      city: 'Sousa',
-      state: 'PB',
-      clinic: 'Instituto YSO — Av. João Bôsco M. de Souza',
-      query: 'Instituto YSO Sousa PB',
-    },
-    {
-      city: 'Pombal',
-      state: 'PB',
-      clinic: "Clínica D'Posture",
-      query: "Clínica D'Posture Pombal PB",
-    },
-    {
-      city: 'Caicó',
-      state: 'RN',
-      clinic: 'Clínica Santana',
-      query: 'Clínica Santana Caicó RN',
-    },
-    {
-      city: 'Afogados da Ingazeira',
-      state: 'PE',
-      clinic: 'Clinical Center',
-      query: 'Clinical Center Afogados da Ingazeira PE',
-    },
-    {
-      city: 'Bahia',
-      state: 'BA',
-      clinic: 'Nucleovida',
-      query: '-9.398199,-38.225540',
-    },
-  ];
+  protected readonly locations: readonly Clinic[] = CLINICS;
 
   protected readonly isApple = isAppleDevice();
   protected readonly mapsAppName = this.isApple ? 'Apple Maps' : 'Google Maps';
@@ -114,7 +72,7 @@ export class Locations {
     }
   }
 
-  private buildLinks(loc: Location): MapLinks | null {
+  private buildLinks(loc: Clinic): MapLinks | null {
     if (!loc.query) return null;
     const q = encodeURIComponent(loc.query);
     const isCoords = COORDS.test(loc.query);

@@ -8,8 +8,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const seoSource = join(root, 'src/app/core/seo.ts');
+const coreDir = join(root, 'src/app/core');
 const indexPath = join(root, 'dist/drAnnaValeria/browser/index.html');
+const browserDir = dirname(indexPath);
 
 /** Escapa texto para conteúdo XML (usado no sitemap.xml). */
 const escapeXml = (value) =>
@@ -20,16 +21,26 @@ const escapeXml = (value) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
 
-// Transpila seo.ts on-the-fly (funciona em qualquer versão de Node, sem depender de type-stripping)
-const { outputText } = ts.transpileModule(await readFile(seoSource, 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-});
+// Transpila os módulos puros de src/app/core (funciona em qualquer versão de Node,
+// sem depender de type-stripping). `seo.ts` importa `./clinic-data`; os dois vão para o
+// mesmo diretório temporário com os imports relativos apontando para `.mjs`.
+const CORE_MODULES = ['clinic-data.ts', 'seo.ts'];
 const tmp = await mkdtemp(join(tmpdir(), 'seo-'));
 let seoModule;
 try {
-  const tmpFile = join(tmp, 'seo.mjs');
-  await writeFile(tmpFile, outputText);
-  seoModule = await import(pathToFileURL(tmpFile).href);
+  for (const file of CORE_MODULES) {
+    const source = await readFile(join(coreDir, file), 'utf8');
+    const { outputText } = ts.transpileModule(source, {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    });
+    // ESM exige extensão explícita em imports relativos (`./clinic-data` -> `./clinic-data.mjs`).
+    const resolved = outputText.replace(
+      /(from\s+['"])(\.\.?\/[^'"]+)(['"])/g,
+      (_match, start, spec, end) => `${start}${spec.replace(/\.(ts|mjs|js)$/, '')}.mjs${end}`,
+    );
+    await writeFile(join(tmp, file.replace(/\.ts$/, '.mjs')), resolved);
+  }
+  seoModule = await import(pathToFileURL(join(tmp, 'seo.mjs')).href);
 } finally {
   await rm(tmp, { recursive: true, force: true });
 }
@@ -55,7 +66,6 @@ console.log(`[seo] Tags injetadas em index.html (${siteUrl || 'sem domínio'})`)
 
 // Sitemap + linha Sitemap: no robots.txt (a página é única; âncoras não são URLs de sitemap).
 if (siteUrl) {
-  const browserDir = dirname(indexPath);
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
@@ -77,5 +87,15 @@ if (siteUrl) {
     // robots.txt ausente: ignora
   }
   console.log(`[seo] sitemap.xml gerado (${siteUrl}/sitemap.xml)`);
+}
+
+// Mantém o ano do copyright de privacidade.html alinhado ao ano do build.
+try {
+  const privacyPath = join(browserDir, 'privacidade.html');
+  const privacyHtml = await readFile(privacyPath, 'utf8');
+  const updated = privacyHtml.replace(/(&copy;\s*)\d{4}/, `$1${new Date().getFullYear()}`);
+  if (updated !== privacyHtml) await writeFile(privacyPath, updated);
+} catch {
+  // privacidade.html ausente no dist: ignora
 }
 
