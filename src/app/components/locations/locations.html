@@ -15,9 +15,7 @@
         <button
           type="button"
           (click)="toggle(i)"
-          (pointerenter)="warmUp()"
-          (pointerdown)="prefetch(i)"
-          (focus)="prefetch(i)"
+          [attr.id]="'loc-trigger-' + i"
           [attr.aria-expanded]="openIndex() === i"
           [attr.aria-controls]="'loc-panel-' + i"
           class="group w-full flex items-center justify-between gap-6 py-5 text-left"
@@ -38,6 +36,7 @@
 
         <div
           [id]="'loc-panel-' + i"
+          [attr.aria-labelledby]="'loc-trigger-' + i"
           class="loc-panel"
           [class.is-open]="openIndex() === i"
           [attr.inert]="openIndex() === i ? null : ''"
@@ -58,7 +57,7 @@
                         class="absolute inset-0 w-full h-full border-0 transition-opacity duration-500"
                         [class.opacity-0]="!loaded().has(i)"
                         referrerpolicy="no-referrer-when-downgrade"
-                        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation"
+                        sandbox="allow-scripts allow-same-origin"
                         tabindex="-1"
                       ></iframe>
                     }
@@ -83,7 +82,7 @@
                       [href]="map.href"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="shrink-0 inline-flex items-center gap-1.5 font-sans text-[0.78rem] text-gold transition hover:text-gold-light"
+                      class="shrink-0 inline-flex min-h-12 items-center gap-1.5 font-sans text-[0.78rem] text-gold transition hover:text-gold-light"
                     >
                       Abrir no {{ mapsAppName }}
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>

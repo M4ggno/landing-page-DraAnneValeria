@@ -11,7 +11,7 @@ import type { Meta, MetaDefinition, Title } from '@angular/platform-browser';
  * `VERCEL_PROJECT_PRODUCTION_URL` (domínio próprio quando configurado, senão o *.vercel.app).
  */
 export const SEO = {
-  /** Usado só se nenhuma variável de ambiente definir a URL. Ex.: 'https://draannevaleria.com.br' */
+  /** Usado só se nenhuma variável de ambiente definir a URL. Ex.: 'https://annevaleria.aureaecosystem.com.br' */
   siteUrl: '',
   lang: 'pt-BR',
   locale: 'pt_BR',
@@ -98,18 +98,44 @@ export const FAQS: FaqEntry[] = [
 ];
 
 /**
- * Remove barra final e garante protocolo. Retorna '' se não houver URL.
+ * Normaliza a URL do site para a origem (`https://dominio`), sem barra final.
  *
  * Rejeita valores com caracteres que não existem numa URL e que quebrariam o markup
  * onde ela é interpolada (canonical, og:url, sitemap.xml, robots.txt): espaços, aspas,
- * `<`, `>`, crase e barra invertida.
+ * `<`, `>`, crase e barra invertida. Também descarta protocolos não HTTP(S), credenciais
+ * e hosts inválidos. Retorna '' se não houver URL válida.
  */
 export function normalizeSiteUrl(url: string | undefined | null): string {
   if (!url) return '';
   const trimmed = url.trim();
-  if (!trimmed || /[\s<>"'`\\]/.test(trimmed)) return '';
-  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  return withProtocol.replace(/\/+$/, '');
+  if (!trimmed || /[\s<>"'`\\]/.test(trimmed) || trimmed.startsWith('//')) return '';
+  const hasHttp = /^https?:\/\//i.test(trimmed);
+  // Rejeita outros esquemas (ex.: com.app://x, javascript:...) sem confundir host:porta.
+  if (!hasHttp && /^[a-z][a-z0-9+.-]*:(?!\d+(?:\/|$))/i.test(trimmed)) return '';
+  return originFromUrl(hasHttp ? trimmed : `https://${trimmed}`);
+}
+
+/** Hostname plausível para o site (descarta 'null', hosts malformados e sufixos vazios). */
+function isSiteHostname(hostname: string): boolean {
+  if (hostname === 'localhost') return true;
+  if (hostname.startsWith('[') && hostname.endsWith(']')) return true;
+  return /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(hostname);
+}
+
+function originFromUrl(raw: string | null | undefined): string {
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    if (parsed.username || parsed.password || !isSiteHostname(parsed.hostname)) return '';
+    return parsed.origin;
+  } catch {
+    return '';
+  }
+}
+
+function safeOrigin(raw: string | null | undefined): string {
+  return originFromUrl(raw);
 }
 
 function absolute(siteUrl: string, path: string): string {
@@ -211,20 +237,25 @@ export function renderSeoHead(siteUrl: string): string {
  * Prioridade da URL: `SEO.siteUrl` → canonical gerado no build → origem atual (dev/local).
  */
 export function applySeo(meta: Meta, title: Title, doc: Document): void {
-  let canonical = doc.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  const canonical = doc.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  const ogUrl = doc.head.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+  // Em builds com SITE_URL o seo-inject já gravou as tags estáticas completas e válidas.
+  if (safeOrigin(canonical?.getAttribute('href')) && safeOrigin(ogUrl?.getAttribute('content'))) return;
+
   const origin =
     normalizeSiteUrl(SEO.siteUrl) ||
-    normalizeSiteUrl(canonical ? new URL(canonical.href).origin : null) ||
-    normalizeSiteUrl(doc.location?.origin);
+    safeOrigin(canonical?.href) ||
+    safeOrigin(doc.location?.origin);
   title.setTitle(SEO.title);
   for (const tag of seoMetaTags(origin)) {
     meta.updateTag(tag, tag.property ? `property="${tag.property}"` : `name="${tag.name}"`);
   }
   if (!origin) return;
-  if (!canonical) {
-    canonical = doc.createElement('link');
-    canonical.rel = 'canonical';
-    doc.head.appendChild(canonical);
+  let link = canonical;
+  if (!link) {
+    link = doc.createElement('link');
+    link.rel = 'canonical';
+    doc.head.appendChild(link);
   }
-  canonical.href = `${origin}/`;
+  link.href = `${origin}/`;
 }

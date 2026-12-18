@@ -25,10 +25,15 @@ const { outputText } = ts.transpileModule(await readFile(seoSource, 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
 const tmp = await mkdtemp(join(tmpdir(), 'seo-'));
-const tmpFile = join(tmp, 'seo.mjs');
-await writeFile(tmpFile, outputText);
-const { SEO, normalizeSiteUrl, renderSeoHead } = await import(pathToFileURL(tmpFile).href);
-await rm(tmp, { recursive: true, force: true });
+let seoModule;
+try {
+  const tmpFile = join(tmp, 'seo.mjs');
+  await writeFile(tmpFile, outputText);
+  seoModule = await import(pathToFileURL(tmpFile).href);
+} finally {
+  await rm(tmp, { recursive: true, force: true });
+}
+const { SEO, normalizeSiteUrl, renderSeoHead } = seoModule;
 
 const siteUrl = normalizeSiteUrl(
   process.env.SITE_URL ||

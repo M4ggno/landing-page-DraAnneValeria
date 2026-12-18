@@ -16,12 +16,13 @@ interface MapLinks {
 
 const COORDS = /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/;
 
-/** iPhone, iPad (inclusive iPadOS, que se identifica como Mac) e macOS abrem o Apple Maps. */
+/** iPhone, iPad (inclusive iPadOS, que se identifica como Mac) e iPod abrem o Apple Maps. */
 function isAppleDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent;
   if (/iPhone|iPad|iPod/.test(ua)) return true;
-  return /Macintosh|Mac OS X/.test(ua);
+  // MacBooks com macOS continuam no Google Maps; iPads com UA de Mac têm toque.
+  return /Macintosh|Mac OS X/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1;
 }
 
 @Component({
@@ -81,7 +82,7 @@ export class Locations {
   protected readonly maps: (MapLinks | null)[] = this.locations.map((loc) => this.buildLinks(loc));
 
   protected readonly openIndex = signal<number | null>(null);
-  /** Painéis cujo mapa já foi montado (na intenção de abrir ou na abertura) e mantido para a animação de fechar. */
+  /** Painéis cujo mapa já foi montado ao abrir e é mantido para a animação de fechar. */
   protected readonly visited = signal<ReadonlySet<number>>(new Set());
   /** Mapas cujo iframe já terminou de carregar (esconde o skeleton). */
   protected readonly loaded = signal<ReadonlySet<number>>(new Set());
@@ -89,14 +90,11 @@ export class Locations {
   private warmedUp = false;
 
   toggle(index: number): void {
-    this.prefetch(index);
-    this.openIndex.update((current) => (current === index ? null : index));
-  }
-
-  /** Chamado em pointerdown/foco: começa a carregar o mapa antes do clique ser concluído. */
-  prefetch(index: number): void {
+    const opening = this.openIndex() !== index;
+    this.openIndex.set(opening ? index : null);
+    if (!opening || !this.maps[index]) return;
+    // Só depois do toque/clique explícito: nada é pedido ao Google antes disso (Política §6).
     this.warmUp();
-    if (!this.maps[index]) return;
     this.visited.update((set) => (set.has(index) ? set : new Set(set).add(index)));
   }
 
@@ -104,8 +102,7 @@ export class Locations {
     this.loaded.update((set) => new Set(set).add(index));
   }
 
-  /** No hover: apenas abre as conexões com o Google (barato), sem montar o iframe. */
-  warmUp(): void {
+  private warmUp(): void {
     if (this.warmedUp) return;
     this.warmedUp = true;
     for (const origin of ['https://www.google.com', 'https://maps.gstatic.com', 'https://maps.googleapis.com']) {

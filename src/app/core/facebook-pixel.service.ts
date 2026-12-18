@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, inject } from '@angular/core';
 
 /** Pixel da Dra. Anne Valéria no Meta Ads. */
 const PIXEL_ID = '1146034754661776';
@@ -46,6 +45,8 @@ export class FacebookPixelService {
 
     const fbq = this.installStub(win);
     this.injectScript(win);
+    // Evita a coleta automática de metadados (botões, microdados) fora do escopo consentido.
+    fbq('set', 'autoConfig', false, PIXEL_ID);
     fbq('init', PIXEL_ID);
     fbq('track', 'PageView');
 
@@ -74,8 +75,25 @@ export class FacebookPixelService {
   }
 
   private clearCookies(): void {
+    const host = this.document.location?.hostname ?? '';
+    const domains = new Set<string>(['']);
+    if (host && !/^\d+(\.\d+){3}$/.test(host) && !host.includes(':')) {
+      domains.add(host);
+      domains.add(`.${host}`);
+      const parts = host.split('.');
+      // Também expira nos domínios-pai (ex.: .dominio.com quando o host é www.dominio.com.br).
+      // Sufixos públicos como .com.br são rejeitados pelo próprio navegador (PSL).
+      for (let i = 1; i <= parts.length - 2; i++) {
+        const parent = parts.slice(i).join('.');
+        domains.add(parent);
+        domains.add(`.${parent}`);
+      }
+    }
     for (const name of PIXEL_COOKIES) {
-      this.document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`;
+      for (const domain of domains) {
+        const domainAttr = domain ? ` domain=${domain};` : '';
+        this.document.cookie = `${name}=; path=/; max-age=0;${domainAttr} SameSite=Lax`;
+      }
     }
   }
 
