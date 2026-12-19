@@ -76,7 +76,12 @@ export class FacebookPixelService {
   }
 
   private clearCookies(): void {
-    const host = this.document.location?.hostname ?? '';
+    let host = '';
+    try {
+      host = this.document.location?.hostname ?? '';
+    } catch {
+      host = '';
+    }
     const domains = new Set<string>(['']);
     if (host && !/^\d+(\.\d+){3}$/.test(host) && !host.includes(':')) {
       domains.add(host);
@@ -93,7 +98,11 @@ export class FacebookPixelService {
     for (const name of PIXEL_COOKIES) {
       for (const domain of domains) {
         const domainAttr = domain ? ` domain=${domain};` : '';
-        this.document.cookie = `${name}=; path=/; max-age=0;${domainAttr} SameSite=Lax`;
+        try {
+          this.document.cookie = `${name}=; path=/; max-age=0;${domainAttr} SameSite=Lax`;
+        } catch {
+          // Ambientes sandbox/restritos podem bloquear acesso a cookies.
+        }
       }
     }
   }
